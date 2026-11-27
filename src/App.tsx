@@ -1,11 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Home,
-  Recycle,
-  ReceiptText,
-  User as UserIcon,
-  CheckSquare,
-} from 'lucide-react';
+import { Home, User as UserIcon } from 'lucide-react';
 import type { EcotingDB, Order, User } from './types/ecoting';
 import {
   formatRupiah,
@@ -19,7 +13,12 @@ import { AuthView } from './components/AuthView';
 import { CollectorDashboard } from './components/CollectorDashboard';
 import { PengepulDashboard } from './components/PengepulDashboard';
 import { AccountView } from './components/AccountView';
-import { HistoryModal, RatingModal, ReceiptModal } from './components/SharedModals';
+import {
+  HistoryModal,
+  OrderDetailModal,
+  RatingModal,
+  ReceiptModal,
+} from './components/SharedModals';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
@@ -31,7 +30,6 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const { isInstalled } = usePWAInstall();
 
-  // Theme state
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem('ecoting_theme');
@@ -60,13 +58,21 @@ export default function App() {
 
   // Modal states
   const [collectorModal, setCollectorModal] = useState<
-    'none' | 'cari' | 's1' | 's3' | 'tarik' | 'laporan' | 'panduan'
+    | 'none'
+    | 'cari'
+    | 'detailPengepul'
+    | 's1'
+    | 's3'
+    | 'tarik'
+    | 'laporan'
+    | 'panduan'
   >('none');
   const [pengepulModal, setPengepulModal] = useState<
     'none' | 'kelola' | 'buku' | 'verifikasi'
   >('none');
   const [verifyingOrderId, setVerifyingOrderId] = useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [detailOrder, setDetailOrder] = useState<Order | null>(null);
   const [receiptOrderId, setReceiptOrderId] = useState<number | null>(null);
   const [ratingOrderId, setRatingOrderId] = useState<number | null>(null);
 
@@ -121,6 +127,7 @@ export default function App() {
     setCollectorModal('none');
     setPengepulModal('none');
     setHistoryOpen(false);
+    setDetailOrder(null);
     setReceiptOrderId(null);
     setRatingOrderId(null);
     setVerifyingOrderId(null);
@@ -200,7 +207,7 @@ export default function App() {
         u.id === target.by ? { ...u, saldo: u.saldo + credit } : u,
       ),
     }));
-    showToast('Diterima. Saldo pengumpul diperbarui');
+    showToast('Pembayaran Berhasil');
   };
 
   const handleRejectOrder = (orderId: number) => {
@@ -223,13 +230,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f7f4] dark:bg-[#0c1510] text-[#12261a] dark:text-[#e8f3ec]">
-      {/* Toast Notification */}
+    <div className="min-h-screen bg-[#f4f9f4] dark:bg-[#0c1510] text-[#102916] dark:text-[#e8f3ec]">
+      {/* Dark Pill Toast Notification matching Figma Screenshot 1 ("Pembayaran Berhasil") */}
       {toastMsg && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] rounded-xl bg-[#06381a] text-white px-4 py-2.5 text-xs md:text-sm font-semibold shadow-xl border border-emerald-500/30"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] rounded-full bg-[#111913] text-white px-5 py-2.5 text-xs md:text-sm font-bold shadow-xl"
         >
           {toastMsg}
         </div>
@@ -245,26 +252,24 @@ export default function App() {
       ) : (
         <>
           {/* Desktop 3-Zone Top Bar */}
-          <header className="hidden md:block sticky top-0 z-30 bg-white/90 dark:bg-[#15211a]/90 backdrop-blur-md border-b border-[#e1e9e3] dark:border-[#243329]">
-            <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
-              {/* Zone 1: Brand Wordmark */}
+          <header className="hidden md:block sticky top-0 z-30 bg-[#24c23b] dark:bg-[#126825] text-white shadow-xs">
+            <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between gap-8">
               <button
                 type="button"
                 onClick={() => setTab('home')}
-                className="text-lg font-extrabold tracking-tight text-[#0f7a35] dark:text-[#6ee7a0] whitespace-nowrap shrink-0"
+                className="text-lg font-extrabold tracking-tight text-white whitespace-nowrap shrink-0"
               >
                 ECO-TING
               </button>
 
-              {/* Zone 2: 4 Single-line Nav Links */}
-              <nav className="flex items-center gap-6 text-sm font-semibold">
+              <nav className="flex items-center gap-6 text-sm font-bold">
                 <button
                   type="button"
                   onClick={() => setTab('home')}
                   className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     tab === 'home'
-                      ? 'border-[#0f7a35] text-[#0f7a35] dark:text-[#6ee7a0]'
-                      : 'border-transparent text-[#5f7367] dark:text-[#93a89b] hover:text-[#12261a] dark:hover:text-white'
+                      ? 'border-white text-white'
+                      : 'border-transparent text-white/80 hover:text-white'
                   }`}
                 >
                   Beranda
@@ -272,14 +277,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handlePrimaryNavAction}
-                  className="py-1 border-b-2 border-transparent text-[#5f7367] dark:text-[#93a89b] hover:text-[#12261a] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="py-1 border-b-2 border-transparent text-white/80 hover:text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   {currentUser.role === 'pengumpul' ? 'Setor' : 'Verifikasi'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setHistoryOpen(true)}
-                  className="py-1 border-b-2 border-transparent text-[#5f7367] dark:text-[#93a89b] hover:text-[#12261a] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="py-1 border-b-2 border-transparent text-white/80 hover:text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   Riwayat
                 </button>
@@ -288,45 +293,44 @@ export default function App() {
                   onClick={() => setTab('akun')}
                   className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     tab === 'akun'
-                      ? 'border-[#0f7a35] text-[#0f7a35] dark:text-[#6ee7a0]'
-                      : 'border-transparent text-[#5f7367] dark:text-[#93a89b] hover:text-[#12261a] dark:hover:text-white'
+                      ? 'border-white text-white'
+                      : 'border-transparent text-white/80 hover:text-white'
                   }`}
                 >
                   Akun
                 </button>
               </nav>
 
-              {/* Zone 3: 1 Primary CTA */}
               <div className="shrink-0">
                 {!isInstalled ? (
-                  <PWAInstallButton variant="primary" onInstalledToast={showToast} />
+                  <PWAInstallButton variant="compact" onInstalledToast={showToast} />
                 ) : (
                   <button
                     type="button"
                     onClick={handlePrimaryNavAction}
-                    className="min-h-[40px] rounded-xl bg-[#0f7a35] hover:bg-[#0c652b] text-white px-4 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+                    className="min-h-[38px] rounded-full bg-white text-[#0f7a35] px-4 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0"
                   >
-                    {currentUser.role === 'pengumpul' ? 'Setor sampah' : 'Cek verifikasi'}
+                    {currentUser.role === 'pengumpul' ? 'Setor sampah' : 'Verifikasi'}
                   </button>
                 )}
               </div>
             </div>
           </header>
 
-          {/* Mobile Compact Top App Bar (48px) */}
-          <header className="md:hidden sticky top-0 z-30 h-12 bg-white/90 dark:bg-[#15211a]/90 backdrop-blur-md border-b border-[#e1e9e3] dark:border-[#243329] px-4 flex items-center justify-between gap-3">
+          {/* Mobile Compact Top App Bar (48px) matching Figma vivid green strip */}
+          <header className="md:hidden sticky top-0 z-30 h-12 bg-[#24c23b] dark:bg-[#126825] text-white px-4 flex items-center justify-between gap-3 shadow-2xs">
             <button
               type="button"
               onClick={() => setTab('home')}
-              className="text-base font-extrabold tracking-tight text-[#0f7a35] dark:text-[#6ee7a0] whitespace-nowrap"
+              className="text-base font-extrabold tracking-tight text-white whitespace-nowrap"
             >
               ECO-TING
             </button>
             <PWAInstallButton variant="compact" onInstalledToast={showToast} />
           </header>
 
-          {/* Main Content Container */}
-          <main className="max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-24 md:py-8">
+          {/* Main Content */}
+          <main className="max-w-5xl mx-auto px-3.5 md:px-6 pt-4 pb-24 md:py-7">
             {tab === 'akun' ? (
               <AccountView
                 user={currentUser}
@@ -348,6 +352,7 @@ export default function App() {
                 onOpenHistory={() => setHistoryOpen(true)}
                 onOpenReceipt={(id) => setReceiptOrderId(id)}
                 onOpenRate={(id) => setRatingOrderId(id)}
+                onOpenDetail={(order) => setDetailOrder(order)}
                 onSubmitOrders={handleSubmitOrders}
                 onWithdraw={handleWithdraw}
                 onToast={showToast}
@@ -371,18 +376,16 @@ export default function App() {
             )}
           </main>
 
-          {/* Mobile Fixed Bottom Navigation Bar */}
+          {/* Mobile Vivid Green Fixed Bottom Navigation Bar matching Figma (Beranda left, Akun right) */}
           <nav
             aria-label="Navigasi utama"
-            className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#15211a]/95 backdrop-blur-md border-t border-[#e1e9e3] dark:border-[#243329] grid grid-cols-4 h-[60px] pb-safe"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#24c23b] dark:bg-[#126825] text-white flex items-center justify-between px-10 h-[58px] pb-safe shadow-[0_-2px_10px_rgba(0,0,0,0.08)]"
           >
             <button
               type="button"
               onClick={() => setTab('home')}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-                tab === 'home'
-                  ? 'text-[#0f7a35] dark:text-[#6ee7a0]'
-                  : 'text-[#5f7367] dark:text-[#93a89b]'
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-opacity ${
+                tab === 'home' ? 'opacity-100' : 'opacity-75'
               }`}
             >
               <Home className="w-5 h-5" />
@@ -391,33 +394,9 @@ export default function App() {
 
             <button
               type="button"
-              onClick={handlePrimaryNavAction}
-              className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#5f7367] dark:text-[#93a89b] hover:text-[#0f7a35]"
-            >
-              {currentUser.role === 'pengumpul' ? (
-                <Recycle className="w-5 h-5" />
-              ) : (
-                <CheckSquare className="w-5 h-5" />
-              )}
-              <span>{currentUser.role === 'pengumpul' ? 'Setor' : 'Verifikasi'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#5f7367] dark:text-[#93a89b] hover:text-[#0f7a35]"
-            >
-              <ReceiptText className="w-5 h-5" />
-              <span>Riwayat</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setTab('akun')}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
-                tab === 'akun'
-                  ? 'text-[#0f7a35] dark:text-[#6ee7a0]'
-                  : 'text-[#5f7367] dark:text-[#93a89b]'
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-opacity ${
+                tab === 'akun' ? 'opacity-100' : 'opacity-75'
               }`}
             >
               <UserIcon className="w-5 h-5" />
@@ -441,6 +420,17 @@ export default function App() {
               setHistoryOpen(false);
               setRatingOrderId(id);
             }}
+            onOpenDetail={(order) => {
+              setHistoryOpen(false);
+              setDetailOrder(order);
+            }}
+          />
+
+          <OrderDetailModal
+            order={detailOrder}
+            users={db.users}
+            onClose={() => setDetailOrder(null)}
+            onOpenReceipt={(id) => setReceiptOrderId(id)}
           />
 
           <ReceiptModal

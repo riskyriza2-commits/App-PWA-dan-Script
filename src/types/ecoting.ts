@@ -19,6 +19,7 @@ export interface User {
   id: string;
   nama: string;
   usaha?: string;
+  alamat?: string;
   email: string;
   pass: string;
   role: Role;

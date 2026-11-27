@@ -5,13 +5,12 @@ import {
   ReceiptText,
   BarChart3,
   BookOpen,
-  MapPin,
   Star,
   ArrowLeft,
   CheckCircle2,
-  Truck,
-  Footprints,
-  Sparkles,
+  Leaf,
+  Store,
+  User as UserIcon,
 } from 'lucide-react';
 import type { DepositMethod, Order, SortOrder, User } from '../types/ecoting';
 import {
@@ -31,13 +30,30 @@ interface CollectorDashboardProps {
   user: User;
   users: User[];
   orders: Order[];
-  activeModal: 'none' | 'cari' | 's1' | 's3' | 'tarik' | 'laporan' | 'panduan';
+  activeModal:
+    | 'none'
+    | 'cari'
+    | 'detailPengepul'
+    | 's1'
+    | 's3'
+    | 'tarik'
+    | 'laporan'
+    | 'panduan';
   setActiveModal: (
-    modal: 'none' | 'cari' | 's1' | 's3' | 'tarik' | 'laporan' | 'panduan',
+    modal:
+      | 'none'
+      | 'cari'
+      | 'detailPengepul'
+      | 's1'
+      | 's3'
+      | 'tarik'
+      | 'laporan'
+      | 'panduan',
   ) => void;
   onOpenHistory: () => void;
   onOpenReceipt: (orderId: number) => void;
   onOpenRate: (orderId: number) => void;
+  onOpenDetail: (order: Order) => void;
   onSubmitOrders: (newOrders: Order[]) => void;
   onWithdraw: (amount: number) => void;
   onToast: (msg: string) => void;
@@ -52,6 +68,7 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
   onOpenHistory,
   onOpenReceipt,
   onOpenRate,
+  onOpenDetail,
   onSubmitOrders,
   onWithdraw,
   onToast,
@@ -84,14 +101,14 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
 
   // Withdraw state
   const [withdrawAmount, setWithdrawAmount] = useState('');
-  const [imgError, setImgError] = useState(false);
 
   const pengepulList = useMemo(() => {
     const all = users.filter((u) => u.role === 'pengepul');
     const filtered = all.filter(
       (p) => filterCat < 0 || (p.harga && p.harga[filterCat] > 0),
     );
-    const activeSort = filterCat < 0 && sortOrder === 'harga' ? 'jarak' : sortOrder;
+    const activeSort =
+      filterCat < 0 && sortOrder === 'harga' ? 'jarak' : sortOrder;
 
     return [...filtered].sort((a, b) => {
       if (activeSort === 'harga' && filterCat >= 0) {
@@ -138,7 +155,7 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
     setActiveModal('cari');
   };
 
-  const handleChoosePengepul = (pengepul: User) => {
+  const handleInspectPengepul = (pengepul: User) => {
     if (!getAcceptedCategoryIds(pengepul).length) {
       onToast('Pengepul ini belum mengatur harga');
       return;
@@ -146,8 +163,8 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
     setSelectedPengepulId(pengepul.id);
     setWeights({});
     setMethod('Antar sendiri');
-    setPickupAddress('');
-    setActiveModal('s1');
+    setPickupAddress(user.alamat || '');
+    setActiveModal('detailPengepul');
   };
 
   const handleGoStep3 = () => {
@@ -217,7 +234,6 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
     setActiveModal('none');
   };
 
-  // Report calculations
   const categoryBreakdown = useMemo(() => {
     return WASTE_CATEGORIES.map((cat) => {
       const catDone = doneOrders.filter((o) => o.jid === cat.id);
@@ -230,36 +246,28 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
     }).filter((x) => x.kg > 0);
   }, [doneOrders]);
 
-  const maxCategoryKg = Math.max(
-    1,
-    ...categoryBreakdown.map((c) => c.kg),
-  );
-
-  const sortLabelMap: Record<SortOrder, string> = {
-    jarak: 'Terdekat',
-    rating: 'Rating tertinggi',
-    harga: 'Harga tertinggi',
-  };
+  const maxCategoryKg = Math.max(1, ...categoryBreakdown.map((c) => c.kg));
 
   const activeSortKey: SortOrder =
     filterCat < 0 && sortOrder === 'harga' ? 'jarak' : sortOrder;
 
   return (
     <div className="space-y-6">
-      {/* Top Hero Balance & Quick Actions */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7 rounded-3xl bg-gradient-to-br from-[#06381a] via-[#0f7a35] to-[#27b04f] text-white p-6 md:p-7 flex flex-col justify-between shadow-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-emerald-100">
-                Halo, {user.nama}
-              </p>
-              <p className="text-xs text-emerald-100/80 mt-3">Saldo ECO-TING</p>
-              <h1 className="font-mono-num text-3xl md:text-4xl font-extrabold tracking-tight mt-0.5">
-                {formatRupiah(user.saldo)}
-              </h1>
+      {/* Top Vivid Green Header + Overlapping Saldo Card matching Figma Screenshot 4 */}
+      <section className="relative">
+        <div className="rounded-3xl bg-gradient-to-b from-[#25c13b] via-[#3bc94f] to-[#98df9f] dark:from-[#126825] dark:via-[#17782e] dark:to-[#1d3b24] text-white px-5 pt-5 pb-16 shadow-sm">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-full border-2 border-white bg-white/15 flex items-center justify-center shrink-0">
+                <UserIcon className="w-5 h-5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-white/90">Halo,</p>
+                <p className="text-base font-bold truncate">{user.nama}</p>
+              </div>
             </div>
-            <div className="w-12 h-12 rounded-2xl bg-white shadow-xs p-1 flex items-center justify-center shrink-0">
+
+            <div className="w-11 h-11 rounded-full bg-white p-1 shadow-xs flex items-center justify-center shrink-0">
               <img
                 src="/ecoting-logo.png"
                 alt="ECO-TING"
@@ -267,176 +275,158 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
               />
             </div>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-3 mt-6">
-            <button
-              type="button"
-              onClick={openSearchPengepul}
-              className="min-h-[44px] flex-1 sm:flex-initial rounded-xl bg-white text-[#0f7a35] hover:bg-emerald-50 px-5 py-2.5 text-sm font-bold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
-            >
-              <Recycle className="w-4 h-4" />
-              <span>Setor sampah</span>
-            </button>
+        {/* Overlapping Floating Saldo Eco-Ting Card */}
+        <div className="mx-3 md:mx-5 -mt-11 rounded-2xl bg-[#f5f7f5] dark:bg-[#15211a] border border-[#dce6dc] dark:border-[#243329] p-4 md:p-5 shadow-md">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-[#234229] dark:text-[#a8c7af]">
+              Saldo Eco-Ting
+            </span>
             <button
               type="button"
               onClick={() => {
                 setWithdrawAmount('');
                 setActiveModal('tarik');
               }}
-              className="min-h-[44px] flex-1 sm:flex-initial rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 px-5 py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-[#1e2e23] border border-[#bfd4c0] dark:border-[#2d4a34] px-3 py-1.5 min-h-[34px] text-xs font-bold text-[#102916] dark:text-[#e8f3ec] shadow-2xs hover:border-[#25c13b] transition-colors whitespace-nowrap"
             >
-              <Wallet className="w-4 h-4" />
-              <span>Tarik saldo</span>
+              <Wallet className="w-3.5 h-3.5 text-[#0f7a35] dark:text-[#6ee7a0]" />
+              <span>Tarik Saldo</span>
             </button>
           </div>
+          <h1 className="font-mono-num text-2xl md:text-3xl font-extrabold text-[#0c2612] dark:text-white mt-1.5">
+            {formatRupiah(user.saldo)}
+          </h1>
         </div>
+      </section>
 
-        {/* Contribution summary */}
-        <div className="lg:col-span-5 rounded-3xl bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] p-6 flex flex-col justify-between">
-          <div>
-            <h2 className="text-sm font-bold text-[#12261a] dark:text-[#e8f3ec]">
-              Kontribusimu
-            </h2>
-            <p className="text-xs text-[#5f7367] dark:text-[#93a89b] mt-0.5">
-              Akumulasi sampah terpilah yang sudah terverifikasi
-            </p>
+      {/* 4-Column Quick Service Row matching Figma */}
+      <section className="grid grid-cols-4 gap-2.5 md:gap-4 px-1">
+        <button
+          type="button"
+          onClick={openSearchPengepul}
+          className="flex flex-col items-center gap-1.5 group"
+        >
+          <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white dark:bg-[#15211a] border-2 border-[#4d7c49] dark:border-[#2e5237] flex items-center justify-center text-[#1d8f34] dark:text-[#6ee7a0] shadow-xs group-hover:scale-[1.03] transition-transform">
+            <Recycle className="w-7 h-7" />
+          </div>
+          <span className="text-[10px] md:text-xs font-extrabold tracking-tight text-center text-[#102916] dark:text-[#e8f3ec] leading-tight">
+            SETOR SAMPAH
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setWithdrawAmount('');
+            setActiveModal('tarik');
+          }}
+          className="flex flex-col items-center gap-1.5 group"
+        >
+          <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white dark:bg-[#15211a] border-2 border-[#4d7c49] dark:border-[#2e5237] flex items-center justify-center text-[#1d8f34] dark:text-[#6ee7a0] shadow-xs group-hover:scale-[1.03] transition-transform">
+            <Wallet className="w-7 h-7" />
+          </div>
+          <span className="text-[10px] md:text-xs font-extrabold tracking-tight text-center text-[#102916] dark:text-[#e8f3ec] leading-tight">
+            TARIK SALDO
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenHistory}
+          className="flex flex-col items-center gap-1.5 group"
+        >
+          <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white dark:bg-[#15211a] border-2 border-[#4d7c49] dark:border-[#2e5237] flex items-center justify-center text-[#1d8f34] dark:text-[#6ee7a0] shadow-xs group-hover:scale-[1.03] transition-transform">
+            <ReceiptText className="w-7 h-7" />
+          </div>
+          <span className="text-[10px] md:text-xs font-extrabold tracking-tight text-center text-[#102916] dark:text-[#e8f3ec] leading-tight">
+            RIWAYAT
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveModal('laporan')}
+          className="flex flex-col items-center gap-1.5 group"
+        >
+          <div className="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white dark:bg-[#15211a] border-2 border-[#4d7c49] dark:border-[#2e5237] flex items-center justify-center text-[#1d8f34] dark:text-[#6ee7a0] shadow-xs group-hover:scale-[1.03] transition-transform">
+            <BarChart3 className="w-7 h-7" />
+          </div>
+          <span className="text-[10px] md:text-xs font-extrabold tracking-tight text-center text-[#102916] dark:text-[#e8f3ec] leading-tight">
+            LAPORAN
+          </span>
+        </button>
+      </section>
+
+      {/* Dark Forest Green Net Zero Waste Banner + 3 Stat Boxes */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-6 space-y-4">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0a4619] to-[#17782e] text-white p-5 flex items-center gap-4 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
+              <Leaf className="w-7 h-7 text-[#6ee7a0]" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-extrabold text-base leading-snug">
+                Dukung Net Zero Waste
+              </h2>
+              <p className="text-xs text-emerald-100/90 mt-0.5 leading-relaxed">
+                Setiap setoran membuat sampah Tembalang lebih terpilah.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveModal('panduan')}
+              aria-label="Panduan memilah sampah"
+              className="min-h-[40px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Panduan</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 my-4">
-            <div className="rounded-2xl bg-[#f3f7f4] dark:bg-[#0c1510] p-3.5 text-center">
-              <p className="font-mono-num text-xl font-extrabold text-[#0f7a35] dark:text-[#6ee7a0]">
+          {/* 3 Outlined Stat Boxes matching Figma */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-xl bg-white dark:bg-[#15211a] border-2 border-[#3d733a] dark:border-[#2e5237] py-3 px-2 text-center shadow-2xs">
+              <p className="font-mono-num text-lg font-extrabold text-[#102916] dark:text-[#6ee7a0]">
                 {totalKg.toFixed(1)}
               </p>
-              <p className="text-[11px] text-[#5f7367] dark:text-[#93a89b] mt-1">
+              <p className="text-[11px] font-semibold text-[#47684d] dark:text-[#93a89b]">
                 kg tersetor
               </p>
             </div>
-            <div className="rounded-2xl bg-[#f3f7f4] dark:bg-[#0c1510] p-3.5 text-center">
-              <p className="font-mono-num text-xl font-extrabold text-[#0f7a35] dark:text-[#6ee7a0]">
+            <div className="rounded-xl bg-white dark:bg-[#15211a] border-2 border-[#3d733a] dark:border-[#2e5237] py-3 px-2 text-center shadow-2xs">
+              <p className="font-mono-num text-lg font-extrabold text-[#102916] dark:text-[#6ee7a0]">
                 {doneOrders.length}
               </p>
-              <p className="text-[11px] text-[#5f7367] dark:text-[#93a89b] mt-1">
-                transaksi
+              <p className="text-[11px] font-semibold text-[#47684d] dark:text-[#93a89b]">
+                trx
               </p>
             </div>
-            <div className="rounded-2xl bg-[#f3f7f4] dark:bg-[#0c1510] p-3.5 text-center">
-              <p className="font-mono-num text-lg font-extrabold text-[#0f7a35] dark:text-[#6ee7a0] truncate">
+            <div className="rounded-xl bg-white dark:bg-[#15211a] border-2 border-[#3d733a] dark:border-[#2e5237] py-3 px-2 text-center shadow-2xs">
+              <p className="font-mono-num text-lg font-extrabold text-[#102916] dark:text-[#6ee7a0] truncate">
                 {Math.round(totalEarned).toLocaleString('id-ID')}
               </p>
-              <p className="text-[11px] text-[#5f7367] dark:text-[#93a89b] mt-1">
+              <p className="text-[11px] font-semibold text-[#47684d] dark:text-[#93a89b]">
                 rupiah didapat
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveModal('panduan')}
-            className="w-full min-h-[40px] rounded-xl border border-[#e1e9e3] dark:border-[#243329] hover:border-[#0f7a35] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#0f7a35] dark:text-[#6ee7a0]" />
-            <span>Baca panduan memilah sampah</span>
-          </button>
-        </div>
-      </section>
-
-      {/* 4 Quick Services Grid */}
-      <section>
-        <h2 className="text-sm font-bold mb-3">Layanan utama</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button
-            type="button"
-            onClick={openSearchPengepul}
-            className="min-h-[84px] rounded-2xl bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] hover:border-[#0f7a35] p-4 flex flex-col items-start justify-between text-left transition-colors"
-          >
-            <div className="w-9 h-9 rounded-xl bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0] flex items-center justify-center">
-              <Recycle className="w-5 h-5" />
-            </div>
-            <span className="text-sm font-bold mt-2">Setor sampah</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setWithdrawAmount('');
-              setActiveModal('tarik');
-            }}
-            className="min-h-[84px] rounded-2xl bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] hover:border-[#0f7a35] p-4 flex flex-col items-start justify-between text-left transition-colors"
-          >
-            <div className="w-9 h-9 rounded-xl bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0] flex items-center justify-center">
-              <Wallet className="w-5 h-5" />
-            </div>
-            <span className="text-sm font-bold mt-2">Tarik saldo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenHistory}
-            className="min-h-[84px] rounded-2xl bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] hover:border-[#0f7a35] p-4 flex flex-col items-start justify-between text-left transition-colors"
-          >
-            <div className="w-9 h-9 rounded-xl bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0] flex items-center justify-center">
-              <ReceiptText className="w-5 h-5" />
-            </div>
-            <span className="text-sm font-bold mt-2">Riwayat</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveModal('laporan')}
-            className="min-h-[84px] rounded-2xl bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] hover:border-[#0f7a35] p-4 flex flex-col items-start justify-between text-left transition-colors"
-          >
-            <div className="w-9 h-9 rounded-xl bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0] flex items-center justify-center">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-            <span className="text-sm font-bold mt-2">Laporan</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Campaign + Waiting Queue */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] flex flex-col">
-          <div className="aspect-[16/9] bg-[#06381a] relative overflow-hidden">
-            {!imgError ? (
-              <img
-                src="/src/assets/images/ecoting_campus_recycling_1795779488695.jpg"
-                alt="Dukung Net Zero Waste Tembalang"
-                referrerPolicy="no-referrer"
-                onError={() => setImgError(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-emerald-200">
-                <Sparkles className="w-8 h-8" />
-              </div>
-            )}
-          </div>
-          <div className="p-5 flex-1 flex flex-col justify-between">
-            <div>
-              <h3 className="font-bold text-base">Dukung Net Zero Waste</h3>
-              <p className="text-xs text-[#5f7367] dark:text-[#93a89b] mt-1 leading-relaxed">
-                Setiap setoran membuat sampah Tembalang lebih terpilah dan bernilai ekonomi bagi komunitas sekitar.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-[#e1e9e3] dark:border-[#243329] flex items-center justify-between text-xs text-[#5f7367] dark:text-[#93a89b]">
-              <span>Ongkir jemput tetap</span>
-              <span className="font-mono-num font-semibold text-[#12261a] dark:text-[#e8f3ec]">
-                {formatRupiah(PICKUP_FEE)}
-              </span>
-            </div>
-          </div>
         </div>
 
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Menunggu verifikasi</h2>
+        {/* Pending Queue */}
+        <div className="lg:col-span-6 space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-extrabold text-[#102916] dark:text-[#e8f3ec]">
+              Menunggu verifikasi
+            </h2>
             {myOrders.length > 0 && (
               <button
                 type="button"
                 onClick={onOpenHistory}
-                className="text-xs font-semibold text-[#0f7a35] dark:text-[#6ee7a0] hover:underline"
+                className="text-xs font-bold text-[#0f7a35] dark:text-[#6ee7a0] hover:underline"
               >
-                Lihat semua riwayat
+                Lihat riwayat
               </button>
             )}
           </div>
@@ -451,36 +441,36 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
                   isCollectorView
                   onOpenReceipt={onOpenReceipt}
                   onOpenRate={onOpenRate}
+                  onOpenDetail={onOpenDetail}
                 />
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl bg-white dark:bg-[#15211a] border border-[#e1e9e3] dark:border-[#243329] p-8 text-center">
-              <p className="font-semibold text-sm">Tidak ada setoran yang menunggu</p>
+            <div className="rounded-2xl bg-white dark:bg-[#15211a] border-2 border-[#dce6dc] dark:border-[#243329] p-7 text-center">
+              <p className="font-bold text-sm">Belum ada setoran yang menunggu</p>
               <p className="text-xs text-[#5f7367] dark:text-[#93a89b] mt-1">
-                Ajukan setoran sampah ke pengepul terdekat untuk mulai menambah saldo.
+                Pilih Setor Sampah untuk mulai mencari pengepul terdekat di Tembalang.
               </p>
               <button
                 type="button"
                 onClick={openSearchPengepul}
-                className="mt-4 min-h-[40px] rounded-xl bg-[#0f7a35] hover:bg-[#0c652b] text-white px-4 py-2 text-xs font-bold transition-colors"
+                className="mt-4 min-h-[42px] rounded-full bg-[#2eb547] hover:bg-[#239c3a] text-white px-5 py-2 text-xs font-extrabold transition-colors"
               >
-                Cari pengepul sekarang
+                Cari Pengepul
               </button>
             </div>
           )}
         </div>
       </section>
 
-      {/* STEP 1: Cari Pengepul */}
+      {/* SCREEN 1: Cari Pengepul (Figma Screenshot 4, Top Screen 2) */}
       <DrawerModal
         open={activeModal === 'cari'}
         onClose={() => setActiveModal('none')}
-        title="Cari pengepul"
-        subtitle="Langkah 1 dari 3 · Pilih pengepul. Bandingkan harga, jarak, dan rating."
+        title="Cari Pengepul"
+        subtitle="Pilih pengepul terdekat. Bandingkan jarak dan jenis sampah yang diterima."
       >
         <div className="space-y-4">
-          {/* Category Filter Tabs */}
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -488,10 +478,10 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
                 setFilterCat(-1);
                 if (sortOrder === 'harga') setSortOrder('jarak');
               }}
-              className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                 filterCat < 0
-                  ? 'bg-[#0f7a35] text-white'
-                  : 'bg-[#f3f7f4] dark:bg-[#0c1510] text-[#5f7367] dark:text-[#93a89b] hover:text-[#12261a] dark:hover:text-white'
+                  ? 'bg-[#2b6b2b] text-white'
+                  : 'bg-[#e9f1e8] dark:bg-[#1e3524] text-[#102916] dark:text-[#e8f3ec]'
               }`}
             >
               Semua
@@ -504,10 +494,10 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
                   setFilterCat(cat.id);
                   setSortOrder('harga');
                 }}
-                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   filterCat === cat.id
-                    ? 'bg-[#0f7a35] text-white'
-                    : 'bg-[#f3f7f4] dark:bg-[#0c1510] text-[#5f7367] dark:text-[#93a89b] hover:text-[#12261a] dark:hover:text-white'
+                    ? 'bg-[#2b6b2b] text-white'
+                    : 'bg-[#e9f1e8] dark:bg-[#1e3524] text-[#102916] dark:text-[#e8f3ec]'
                 }`}
               >
                 <WasteIcon categoryId={cat.id} className="w-3.5 h-3.5" />
@@ -516,16 +506,15 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
             ))}
           </div>
 
-          {/* Sort Controls */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#5f7367] dark:text-[#93a89b]">Urutkan:</span>
+            <span className="font-semibold">Urutkan:</span>
             <button
               type="button"
               onClick={() => setSortOrder('jarak')}
-              className={`min-h-[34px] rounded-lg px-3 py-1 font-semibold border transition-colors ${
+              className={`min-h-[32px] rounded-full px-3 py-1 font-bold transition-colors ${
                 activeSortKey === 'jarak'
-                  ? 'border-[#0f7a35] bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0]'
-                  : 'border-[#e1e9e3] dark:border-[#243329]'
+                  ? 'bg-[#2b6b2b] text-white'
+                  : 'bg-[#e9f1e8] dark:bg-[#1e3524]'
               }`}
             >
               Terdekat
@@ -533,10 +522,10 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
             <button
               type="button"
               onClick={() => setSortOrder('rating')}
-              className={`min-h-[34px] rounded-lg px-3 py-1 font-semibold border transition-colors ${
+              className={`min-h-[32px] rounded-full px-3 py-1 font-bold transition-colors ${
                 activeSortKey === 'rating'
-                  ? 'border-[#0f7a35] bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0]'
-                  : 'border-[#e1e9e3] dark:border-[#243329]'
+                  ? 'bg-[#2b6b2b] text-white'
+                  : 'bg-[#e9f1e8] dark:bg-[#1e3524]'
               }`}
             >
               Rating
@@ -545,10 +534,10 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setSortOrder('harga')}
-                className={`min-h-[34px] rounded-lg px-3 py-1 font-semibold border transition-colors ${
+                className={`min-h-[32px] rounded-full px-3 py-1 font-bold transition-colors ${
                   activeSortKey === 'harga'
-                    ? 'border-[#0f7a35] bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0]'
-                    : 'border-[#e1e9e3] dark:border-[#243329]'
+                    ? 'bg-[#2b6b2b] text-white'
+                    : 'bg-[#e9f1e8] dark:bg-[#1e3524]'
                 }`}
               >
                 Harga
@@ -556,79 +545,42 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
             )}
           </div>
 
-          {/* Pengepul Cards */}
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {pengepulList.length > 0 ? (
-              pengepulList.map((p, index) => {
+              pengepulList.map((p) => {
                 const rating = getPengepulRating(p, orders);
-                const accIds = getAcceptedCategoryIds(p);
                 return (
-                  <div
+                  <button
                     key={p.id}
-                    className="rounded-2xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/60 dark:bg-[#0c1510] p-4 space-y-3"
+                    type="button"
+                    onClick={() => handleInspectPengepul(p)}
+                    className="w-full text-left rounded-full bg-[#e9f1e8] dark:bg-[#1e3524] border border-[#5f8f5b] hover:bg-white dark:hover:bg-[#274630] px-4 py-3 flex items-center gap-3.5 transition-colors shadow-2xs"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-sm">{getDisplayName(p)}</h3>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5f7367] dark:text-[#93a89b] mt-1">
-                          <span className="inline-flex items-center gap-1 font-medium text-[#12261a] dark:text-[#e8f3ec]">
-                            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                            <span className="font-mono-num">
-                              {rating.count > 0
-                                ? `${rating.avg.toFixed(1)} (${rating.count})`
-                                : 'Baru'}
-                            </span>
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 font-mono-num">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {(p.jarak ?? 1.0).toFixed(1)} km · Tembalang
-                          </span>
-                        </div>
-                      </div>
-                      {index === 0 && pengepulList.length > 1 && (
-                        <span className="text-xs font-bold text-[#0f7a35] dark:text-[#6ee7a0] shrink-0">
-                          {sortLabelMap[activeSortKey]}
-                        </span>
-                      )}
+                    <div className="w-11 h-11 rounded-full bg-white border-2 border-[#259b38] flex items-center justify-center text-[#1d8f34] shrink-0">
+                      <Store className="w-5 h-5" />
                     </div>
-
-                    {accIds.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-                        {accIds.map((id) => (
-                          <div
-                            key={id}
-                            className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${
-                              filterCat === id
-                                ? 'bg-[#e9f7ee] dark:bg-[#163322] text-[#0b5a28] dark:text-[#6ee7a0] font-semibold'
-                                : 'bg-white dark:bg-[#15211a] text-[#5f7367] dark:text-[#93a89b]'
-                            }`}
-                          >
-                            <span>{WASTE_CATEGORIES[id].name}</span>
-                            <span className="font-mono-num font-semibold text-[#12261a] dark:text-[#e8f3ec]">
-                              {formatRupiah(p.harga?.[id] || 0)}/kg
-                            </span>
-                          </div>
-                        ))}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-extrabold text-sm text-[#102916] dark:text-white truncate">
+                          {getDisplayName(p)}
+                        </p>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0">
+                          <Star className="w-3 h-3 text-amber-500 fill-amber-400" />
+                          <span className="font-mono-num">
+                            {rating.count > 0 ? rating.avg.toFixed(1) : 'Baru'}
+                          </span>
+                        </span>
                       </div>
-                    ) : (
-                      <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">
-                        Belum mengatur harga
+                      <p className="text-[11px] font-medium text-[#2c5232] dark:text-[#a8c7af] truncate mt-0.5 font-mono-num">
+                        {(p.jarak ?? 1.0).toFixed(1)} km dari lokasi anda · ongkir jemput{' '}
+                        {formatRupiah(PICKUP_FEE)}
                       </p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleChoosePengepul(p)}
-                      className="w-full min-h-[42px] rounded-xl bg-[#0f7a35] hover:bg-[#0c652b] text-white text-xs font-bold transition-colors"
-                    >
-                      Setor ke sini
-                    </button>
-                  </div>
+                    </div>
+                  </button>
                 );
               })
             ) : (
-              <p className="py-8 text-center text-sm text-[#5f7367] dark:text-[#93a89b]">
+              <p className="py-8 text-center text-sm">
                 Belum ada pengepul yang menerima jenis ini.
               </p>
             )}
@@ -636,53 +588,93 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
         </div>
       </DrawerModal>
 
-      {/* STEP 2: Data Sampah */}
+      {/* SCREEN 2: Detail Pengepul (Figma Screenshot 4, Top Screen 3) */}
       <DrawerModal
-        open={activeModal === 's1'}
+        open={activeModal === 'detailPengepul'}
         onClose={() => setActiveModal('none')}
-        title="Data sampah"
-        subtitle={
-          selectedPengepul
-            ? `Langkah 2 dari 3 · Setor ke ${getDisplayName(selectedPengepul)}`
-            : ''
-        }
+        title="Detail Pengepul"
       >
         {selectedPengepul && (
           <div className="space-y-4">
             <button
               type="button"
               onClick={() => setActiveModal('cari')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f7a35] dark:text-[#6ee7a0] hover:underline"
+              className="rounded-full bg-[#e9f1e8] dark:bg-[#1e3524] border border-[#5f8f5b] px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Ganti pengepul</span>
+              <span>Ganti Pengepul</span>
             </button>
 
-            <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">
-              Isi perkiraan berat (kg) hanya untuk jenis sampah yang ingin disetor.
-            </p>
+            <div className="rounded-full bg-[#e9f1e8] dark:bg-[#1e3524] border border-[#5f8f5b] px-4 py-3 flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full bg-white border-2 border-[#259b38] flex items-center justify-center text-[#1d8f34] shrink-0">
+                <Store className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-sm uppercase tracking-wide truncate">
+                  {getDisplayName(selectedPengepul)}
+                </h3>
+                <p className="text-[11px] text-[#2c5232] dark:text-[#a8c7af] font-mono-num">
+                  {(selectedPengepul.jarak ?? 1.0).toFixed(1)} km dari lokasi anda · ongkir jemput{' '}
+                  {formatRupiah(PICKUP_FEE)}
+                </p>
+              </div>
+            </div>
 
-            <div className="space-y-2.5">
+            <div className="rounded-3xl bg-[#c2dfc0] dark:bg-[#19301e] border border-[#5f8f5b]/50 p-4 space-y-2.5">
+              {acceptedIds.map((catId) => (
+                <div
+                  key={catId}
+                  className="rounded-full bg-[#689d65] dark:bg-[#28542e] text-[#0c260e] dark:text-white px-4 py-2.5 flex items-center justify-between text-xs font-extrabold"
+                >
+                  <span>{WASTE_CATEGORIES[catId].name}</span>
+                  <span className="font-mono-num">
+                    {formatRupiah(selectedPengepul.harga?.[catId] || 0)}/kg
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setActiveModal('s1')}
+                className="w-52 min-h-[44px] rounded-full bg-[#4b8b42] hover:bg-[#3b7533] text-white font-extrabold text-sm shadow-sm transition-colors"
+              >
+                Setor ke sini
+              </button>
+            </div>
+          </div>
+        )}
+      </DrawerModal>
+
+      {/* SCREEN 3: DATA SAMPAH (Figma Screenshot 4, Top Screen 4) */}
+      <DrawerModal
+        open={activeModal === 's1'}
+        onClose={() => setActiveModal('none')}
+        title="DATA SAMPAH"
+        subtitle={
+          selectedPengepul
+            ? `Setor ke ${getDisplayName(selectedPengepul)}`
+            : ''
+        }
+      >
+        {selectedPengepul && (
+          <div className="space-y-4">
+            <div className="rounded-3xl bg-[#92bf8f] dark:bg-[#19301e] p-4 space-y-3.5">
               {acceptedIds.map((catId) => {
                 const cat = WASTE_CATEGORIES[catId];
                 const price = selectedPengepul.harga?.[catId] || 0;
                 return (
-                  <div
-                    key={catId}
-                    className="rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/50 dark:bg-[#0c1510] p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="inline-flex items-center gap-2 font-bold text-sm">
-                        <WasteIcon categoryId={catId} className="w-4 h-4 text-[#0f7a35] dark:text-[#6ee7a0]" />
-                        <span>{cat.name}</span>
-                      </span>
-                      <span className="font-mono-num text-xs font-semibold text-[#5f7367] dark:text-[#93a89b]">
+                  <div key={catId} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm font-bold">
+                      <span>{cat.name}</span>
+                      <span className="font-mono-num text-xs">
                         {formatRupiah(price)}/kg
                       </span>
                     </div>
                     <label
                       htmlFor={`weight-${catId}`}
-                      className="block text-xs text-[#5f7367] dark:text-[#93a89b] mb-1"
+                      className="block text-[11px] font-medium opacity-80"
                     >
                       Perkiraan berat (kg)
                     </label>
@@ -694,105 +686,83 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
                       placeholder="0.0"
                       value={weights[catId] || ''}
                       onChange={(e) =>
-                        setWeights((prev) => ({ ...prev, [catId]: e.target.value }))
+                        setWeights((prev) => ({
+                          ...prev,
+                          [catId]: e.target.value,
+                        }))
                       }
-                      className="w-full min-h-[42px] rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-white dark:bg-[#15211a] px-3 py-2 text-sm font-mono-num focus:outline-2 focus:outline-[#0f7a35]"
+                      className="w-full min-h-[42px] rounded-xl bg-[#e9f1e8] dark:bg-[#15211a] border border-[#5f8f5b]/50 px-3.5 py-2 text-sm font-mono-num focus:outline-2 focus:outline-[#0f7a35]"
                     />
                   </div>
                 );
               })}
+
+              <div className="pt-2 border-t border-[#5f8f5b]/40 flex items-center justify-between text-sm font-extrabold">
+                <span>Estimasi Total</span>
+                <span className="font-mono-num text-base">
+                  {formatRupiah(estimatedTotal)}
+                </span>
+              </div>
             </div>
 
-            <div className="rounded-xl bg-[#e9f7ee] dark:bg-[#163322] border border-[#0f7a35]/20 p-4 flex items-center justify-between">
-              <span className="text-sm font-semibold">Estimasi total</span>
-              <span className="font-mono-num text-lg font-extrabold text-[#0f7a35] dark:text-[#6ee7a0]">
-                {formatRupiah(estimatedTotal)}
-              </span>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={handleGoStep3}
+                className="w-56 min-h-[44px] rounded-full bg-[#4b8b42] hover:bg-[#3b7533] text-white font-extrabold text-sm shadow-sm transition-colors"
+              >
+                Metode Pengambilan
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={handleGoStep3}
-              className="w-full min-h-[46px] rounded-xl bg-[#0f7a35] hover:bg-[#0c652b] text-white font-bold text-sm transition-colors"
-            >
-              Lanjut: metode penyetoran
-            </button>
           </div>
         )}
       </DrawerModal>
 
-      {/* STEP 3: Metode Penyetoran */}
+      {/* SCREEN 4: METODE PENGAMBILAN (Figma Screenshot 1, Screens 2-3) */}
       <DrawerModal
         open={activeModal === 's3'}
         onClose={() => setActiveModal('none')}
-        title="Metode penyetoran"
-        subtitle="Langkah 3 dari 3 · Antar sendiri atau dijemput"
+        title="METODE PENGAMBILAN"
+        subtitle={
+          selectedPengepul
+            ? `Penyetoran ke ${getDisplayName(selectedPengepul)}`
+            : ''
+        }
       >
         {selectedPengepul && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/60 dark:bg-[#0c1510] p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-sm">
-                  {getDisplayName(selectedPengepul)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('s1')}
-                  className="text-xs font-semibold text-[#0f7a35] dark:text-[#6ee7a0] hover:underline"
-                >
-                  Ubah
-                </button>
-              </div>
-              {selectedItems.map((item) => (
-                <div
-                  key={item.catId}
-                  className="flex items-center justify-between text-xs text-[#5f7367] dark:text-[#93a89b]"
-                >
-                  <span>
-                    {WASTE_CATEGORIES[item.catId].name} ·{' '}
-                    <span className="font-mono-num">{item.kg} kg</span>
-                  </span>
-                  <span className="font-mono-num font-semibold text-[#12261a] dark:text-[#e8f3ec]">
-                    {formatRupiah(item.kg * item.price)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div>
-              <span className="block text-xs font-semibold mb-2">Cara setor</span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMethod('Antar sendiri')}
-                  className={`min-h-[46px] rounded-xl border px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
-                    method === 'Antar sendiri'
-                      ? 'border-[#0f7a35] bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0]'
-                      : 'border-[#e1e9e3] dark:border-[#243329]'
-                  }`}
-                >
-                  <Footprints className="w-4 h-4" />
-                  <span>Antar sendiri</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMethod('Dijemput')}
-                  className={`min-h-[46px] rounded-xl border px-3 py-2 text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
-                    method === 'Dijemput'
-                      ? 'border-[#0f7a35] bg-[#e9f7ee] dark:bg-[#163322] text-[#0f7a35] dark:text-[#6ee7a0]'
-                      : 'border-[#e1e9e3] dark:border-[#243329]'
-                  }`}
-                >
-                  <Truck className="w-4 h-4" />
-                  <span>Dijemput (+{formatRupiah(PICKUP_FEE)})</span>
-                </button>
-              </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setMethod('Dijemput')}
+                className={`min-h-[54px] rounded-2xl border-2 px-3 py-2 text-sm font-extrabold transition-colors ${
+                  method === 'Dijemput'
+                    ? 'border-[#0f7a35] bg-white dark:bg-[#234529] text-[#0f7a35] dark:text-white shadow-sm'
+                    : 'border-transparent bg-[#e9f1e8] dark:bg-[#1a2b1f] text-[#102916] dark:text-[#a8c7af]'
+                }`}
+              >
+                Dijemput
+              </button>
+              <button
+                type="button"
+                onClick={() => setMethod('Antar sendiri')}
+                className={`min-h-[54px] rounded-2xl border-2 px-3 py-2 text-sm font-extrabold transition-colors ${
+                  method === 'Antar sendiri'
+                    ? 'border-[#0f7a35] bg-white dark:bg-[#234529] text-[#0f7a35] dark:text-white shadow-sm'
+                    : 'border-transparent bg-[#e9f1e8] dark:bg-[#1a2b1f] text-[#102916] dark:text-[#a8c7af]'
+                }`}
+              >
+                Antar Sendiri
+              </button>
             </div>
 
             {method === 'Dijemput' && (
               <div>
-                <label htmlFor="pickup-addr" className="block text-xs font-semibold mb-1.5">
-                  Alamat penjemputan
+                <label
+                  htmlFor="pickup-addr"
+                  className="block text-xs font-bold mb-1.5"
+                >
+                  Alamat Penjemputan
                 </label>
                 <input
                   id="pickup-addr"
@@ -800,34 +770,51 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
                   value={pickupAddress}
                   onChange={(e) => setPickupAddress(e.target.value)}
                   placeholder="Kos / gedung, Tembalang"
-                  className="w-full min-h-[44px] rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/50 dark:bg-[#0c1510] px-3.5 py-2.5 text-sm focus:outline-2 focus:outline-[#0f7a35]"
+                  className="w-full min-h-[44px] rounded-xl bg-[#e9f1e8] dark:bg-[#15211a] border border-[#5f8f5b] px-3.5 py-2.5 text-sm focus:outline-2 focus:outline-[#0f7a35]"
                 />
               </div>
             )}
 
-            <div className="rounded-xl border border-[#e1e9e3] dark:border-[#243329] p-4 space-y-1.5 text-sm">
-              <div className="flex justify-between">
-                <span>Estimasi hasil</span>
-                <span className="font-mono-num font-bold">{formatRupiah(estimatedTotal)}</span>
-              </div>
+            {/* Darker Sage Summary Card matching Figma */}
+            <div className="rounded-2xl bg-[#689d65] dark:bg-[#204026] text-[#0b230d] dark:text-white p-4 space-y-2 text-xs font-bold">
+              {selectedItems.map((item) => (
+                <div key={item.catId} className="flex justify-between">
+                  <span>
+                    {WASTE_CATEGORIES[item.catId].name} ({item.kg} kg)
+                  </span>
+                  <span className="font-mono-num">
+                    {formatRupiah(item.kg * item.price)}
+                  </span>
+                </div>
+              ))}
               {method === 'Dijemput' && (
-                <div className="flex justify-between text-[#d6453d]">
-                  <span>Ongkir jemput</span>
-                  <span className="font-mono-num font-bold">-{formatRupiah(PICKUP_FEE)}</span>
+                <div className="flex justify-between">
+                  <span>Ongkir (Dibayar Pengumpul)</span>
+                  <span className="font-mono-num">-{formatRupiah(PICKUP_FEE)}</span>
                 </div>
               )}
-              <p className="text-xs text-[#5f7367] dark:text-[#93a89b] pt-1">
-                Nilai akhir mengikuti hasil timbang ulang pengepul.
-              </p>
+              <div className="pt-2 border-t border-black/15 dark:border-white/15 flex justify-between text-sm font-extrabold">
+                <span>Total Harga</span>
+                <span className="font-mono-num">
+                  {formatRupiah(
+                    Math.max(
+                      0,
+                      estimatedTotal - (method === 'Dijemput' ? PICKUP_FEE : 0),
+                    ),
+                  )}
+                </span>
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleSubmitDeposit}
-              className="w-full min-h-[46px] rounded-xl bg-[#0f7a35] hover:bg-[#0c652b] text-white font-bold text-sm transition-colors"
-            >
-              Ajukan setoran
-            </button>
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={handleSubmitDeposit}
+                className="w-60 min-h-[46px] rounded-full bg-[#e9f1e8] hover:bg-white text-[#102916] border border-[#4d7c49] font-extrabold text-sm shadow-sm transition-colors"
+              >
+                Ajukan Transaksi
+              </button>
+            </div>
           </div>
         )}
       </DrawerModal>
@@ -836,20 +823,24 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
       <DrawerModal
         open={activeModal === 'tarik'}
         onClose={() => setActiveModal('none')}
-        title="Tarik saldo"
+        title="Tarik Saldo"
         subtitle={`Saldo tersedia: ${formatRupiah(user.saldo)}`}
         maxWidthClass="md:max-w-md"
       >
         <form onSubmit={handleWithdrawSubmit} className="space-y-4">
-          <div className="rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/60 dark:bg-[#0c1510] p-3.5">
-            <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">Rekening tujuan</p>
+          <div className="rounded-2xl bg-[#e9f1e8] dark:bg-[#1a2b1f] border border-[#4d7c49]/50 p-4">
+            <p className="text-xs opacity-75">Rekening tujuan</p>
             <p className="font-bold text-sm mt-0.5">
-              {user.bank || '-'} · <span className="font-mono-num">{user.rek || 'belum diisi'}</span>
+              {user.bank || '-'} ·{' '}
+              <span className="font-mono-num">{user.rek || 'belum diisi'}</span>
             </p>
           </div>
 
           <div>
-            <label htmlFor="withdraw-nominal" className="block text-xs font-semibold mb-1.5">
+            <label
+              htmlFor="withdraw-nominal"
+              className="block text-xs font-bold mb-1.5"
+            >
               Nominal penarikan (Rp)
             </label>
             <input
@@ -860,12 +851,12 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
               value={withdrawAmount}
               onChange={(e) => setWithdrawAmount(e.target.value)}
               placeholder="Minimal Rp10.000"
-              className="w-full min-h-[44px] rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/50 dark:bg-[#0c1510] px-3.5 py-2.5 text-sm font-mono-num focus:outline-2 focus:outline-[#0f7a35]"
+              className="w-full min-h-[44px] rounded-full bg-[#e9f1e8] dark:bg-[#15211a] border border-[#4d7c49] px-4 py-2.5 text-sm font-mono-num focus:outline-2 focus:outline-[#0f7a35]"
             />
             <button
               type="button"
               onClick={() => setWithdrawAmount(String(Math.floor(user.saldo)))}
-              className="mt-2 inline-flex items-center rounded-lg border border-[#e1e9e3] dark:border-[#243329] px-3 py-1.5 text-xs font-semibold hover:border-[#0f7a35] transition-colors"
+              className="mt-2 rounded-full bg-[#e9f1e8] dark:bg-[#1a2b1f] border border-[#4d7c49]/60 px-3.5 py-1.5 text-xs font-bold"
             >
               Tarik semua ({formatRupiah(Math.floor(user.saldo))})
             </button>
@@ -873,12 +864,12 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
 
           <button
             type="submit"
-            className="w-full min-h-[46px] rounded-xl bg-[#0f7a35] hover:bg-[#0c652b] text-white font-bold text-sm transition-colors"
+            className="w-full min-h-[46px] rounded-full bg-[#2eb547] hover:bg-[#239c3a] text-white font-extrabold text-sm transition-colors"
           >
-            Tarik saldo
+            Tarik Saldo
           </button>
 
-          <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">
+          <p className="text-xs opacity-75">
             Minimal Rp10.000. Ini simulasi tanpa transaksi uang asli.
           </p>
         </form>
@@ -888,68 +879,60 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
       <DrawerModal
         open={activeModal === 'laporan'}
         onClose={() => setActiveModal('none')}
-        title="Laporan setoran"
+        title="Laporan Setoran"
         subtitle="Ringkasan setoran berdasarkan kategori sampah"
       >
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl bg-[#f3f7f4] dark:bg-[#0c1510] p-3 text-center">
+            <div className="rounded-2xl bg-[#e9f1e8] dark:bg-[#1a2b1f] p-3 text-center">
               <p className="font-mono-num text-lg font-extrabold text-[#0f7a35] dark:text-[#6ee7a0]">
                 {totalKg.toFixed(1)}
               </p>
-              <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">kg</p>
+              <p className="text-xs opacity-75">kg</p>
             </div>
-            <div className="rounded-xl bg-[#f3f7f4] dark:bg-[#0c1510] p-3 text-center">
+            <div className="rounded-2xl bg-[#e9f1e8] dark:bg-[#1a2b1f] p-3 text-center">
               <p className="font-mono-num text-lg font-extrabold text-[#0f7a35] dark:text-[#6ee7a0]">
                 {doneOrders.length}
               </p>
-              <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">selesai</p>
+              <p className="text-xs opacity-75">selesai</p>
             </div>
-            <div className="rounded-xl bg-[#f3f7f4] dark:bg-[#0c1510] p-3 text-center">
+            <div className="rounded-2xl bg-[#e9f1e8] dark:bg-[#1a2b1f] p-3 text-center">
               <p className="font-mono-num text-lg font-extrabold text-[#0f7a35] dark:text-[#6ee7a0]">
                 {Math.round(totalEarned).toLocaleString('id-ID')}
               </p>
-              <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">rp diterima</p>
+              <p className="text-xs opacity-75">rp diterima</p>
             </div>
           </div>
 
-          <p className="text-xs text-[#5f7367] dark:text-[#93a89b]">
-            Menunggu: <span className="font-mono-num font-semibold">{waitingOrders.length}</span> · Ditolak:{' '}
-            <span className="font-mono-num font-semibold">
-              {myOrders.filter((o) => o.status === 'Ditolak').length}
-            </span>
-          </p>
-
-          <div>
-            <h3 className="text-sm font-bold mb-2.5">Rincian per jenis</h3>
+          <div className="space-y-2.5">
             {categoryBreakdown.length > 0 ? (
-              <div className="space-y-2.5">
-                {categoryBreakdown.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-[#e1e9e3] dark:border-[#243329] p-3.5 space-y-2"
-                  >
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-semibold inline-flex items-center gap-2">
-                        <WasteIcon categoryId={item.id} className="w-4 h-4 text-[#0f7a35] dark:text-[#6ee7a0]" />
-                        <span>{item.name}</span>
-                      </span>
-                      <span className="font-mono-num font-bold">{item.kg.toFixed(1)} kg</span>
-                    </div>
-                    <div className="h-2 rounded-full bg-[#f3f7f4] dark:bg-[#0c1510] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#27b04f]"
-                        style={{ width: `${(item.kg / maxCategoryKg) * 100}%` }}
-                      />
-                    </div>
-                    <p className="font-mono-num text-xs text-[#5f7367] dark:text-[#93a89b]">
-                      {formatRupiah(item.rp)}
-                    </p>
+              categoryBreakdown.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl bg-[#e9f1e8] dark:bg-[#1a2b1f] p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-bold inline-flex items-center gap-2">
+                      <WasteIcon categoryId={item.id} className="w-4 h-4 text-[#0f7a35]" />
+                      <span>{item.name}</span>
+                    </span>
+                    <span className="font-mono-num font-bold">
+                      {item.kg.toFixed(1)} kg
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <div className="h-2 rounded-full bg-white/80 dark:bg-[#0c1510] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#2eb547]"
+                      style={{ width: `${(item.kg / maxCategoryKg) * 100}%` }}
+                    />
+                  </div>
+                  <p className="font-mono-num text-xs opacity-80">
+                    {formatRupiah(item.rp)}
+                  </p>
+                </div>
+              ))
             ) : (
-              <p className="py-8 text-center text-sm text-[#5f7367] dark:text-[#93a89b]">
+              <p className="py-8 text-center text-sm opacity-75">
                 Belum ada transaksi selesai.
               </p>
             )}
@@ -961,7 +944,7 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
       <DrawerModal
         open={activeModal === 'panduan'}
         onClose={() => setActiveModal('none')}
-        title="Panduan memilah"
+        title="Panduan Memilah"
         subtitle="5 langkah agar setoran diterima dengan harga terbaik"
         maxWidthClass="md:max-w-md"
       >
@@ -975,7 +958,7 @@ export const CollectorDashboard: React.FC<CollectorDashboardProps> = ({
           ].map((step, idx) => (
             <div
               key={idx}
-              className="rounded-xl border border-[#e1e9e3] dark:border-[#243329] bg-[#f3f7f4]/60 dark:bg-[#0c1510] p-3.5 flex items-start gap-3 text-sm"
+              className="rounded-2xl bg-[#e9f1e8] dark:bg-[#1a2b1f] p-3.5 flex items-start gap-3 text-sm"
             >
               <CheckCircle2 className="w-4 h-4 text-[#0f7a35] dark:text-[#6ee7a0] shrink-0 mt-0.5" />
               <span>{step}</span>

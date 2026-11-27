@@ -8,6 +8,7 @@ interface DrawerModalProps {
   subtitle?: string;
   children: React.ReactNode;
   maxWidthClass?: string;
+  tone?: 'default' | 'sage';
 }
 
 export const DrawerModal: React.FC<DrawerModalProps> = ({
@@ -17,6 +18,7 @@ export const DrawerModal: React.FC<DrawerModalProps> = ({
   subtitle,
   children,
   maxWidthClass = 'md:max-w-xl',
+  tone = 'sage',
 }) => {
   useEffect(() => {
     if (!open) return;
@@ -29,6 +31,11 @@ export const DrawerModal: React.FC<DrawerModalProps> = ({
 
   if (!open) return null;
 
+  const surfaceClass =
+    tone === 'sage'
+      ? 'bg-[#a3cf9f] dark:bg-[#142619] text-[#102916] dark:text-[#e8f3ec] border-[#5f8f5b] dark:border-[#294730]'
+      : 'bg-white dark:bg-[#15211a] text-[#12261a] dark:text-[#e8f3ec] border-[#e1e9e3] dark:border-[#243329]';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/55 backdrop-blur-xs p-0 md:p-4"
@@ -40,19 +47,20 @@ export const DrawerModal: React.FC<DrawerModalProps> = ({
       aria-label={title}
     >
       <div
-        className={`w-full ${maxWidthClass} bg-white dark:bg-[#15211a] text-[#12261a] dark:text-[#e8f3ec] rounded-t-3xl md:rounded-2xl shadow-2xl border-t md:border border-[#e1e9e3] dark:border-[#243329] max-h-[90vh] flex flex-col overflow-hidden transition-transform duration-200`}
+        className={`w-full ${maxWidthClass} ${surfaceClass} rounded-t-3xl md:rounded-3xl shadow-2xl border-t md:border max-h-[92vh] flex flex-col overflow-hidden transition-transform duration-200`}
       >
-        <div className="md:hidden pt-3 pb-1 flex justify-center shrink-0">
-          <span className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
-        </div>
+        {/* Vivid green top bar matching Figma mobile frames */}
+        <div className="h-2.5 bg-[#24c23b] w-full shrink-0" />
 
-        <div className="flex items-start justify-between gap-4 px-5 pt-3 md:pt-5 pb-3 border-b border-[#e1e9e3] dark:border-[#243329] shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold tracking-tight text-[#12261a] dark:text-[#e8f3ec]">
-              {title}
-            </h2>
+        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3 shrink-0">
+          <div className="min-w-0 flex-1">
+            <div className="inline-flex items-center rounded-full bg-[#e9f1e8] dark:bg-[#1e3524] border border-[#5f8f5b]/40 px-4 py-1.5 shadow-2xs">
+              <h2 className="text-sm md:text-base font-extrabold tracking-tight text-[#102916] dark:text-white truncate">
+                {title}
+              </h2>
+            </div>
             {subtitle && (
-              <p className="text-xs text-[#5f7367] dark:text-[#93a89b] mt-0.5">
+              <p className="text-xs font-medium text-[#1e4225] dark:text-[#a8c7af] mt-2 px-1">
                 {subtitle}
               </p>
             )}
@@ -61,13 +69,15 @@ export const DrawerModal: React.FC<DrawerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-xl text-[#5f7367] dark:text-[#93a89b] hover:bg-[#f3f7f4] dark:hover:bg-[#1e2f25] transition-colors shrink-0"
+            className="min-h-[42px] min-w-[42px] flex items-center justify-center rounded-full bg-[#e9f1e8] dark:bg-[#1e3524] text-[#102916] dark:text-white hover:opacity-80 transition-opacity shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-5 py-4 pb-safe overflow-y-auto flex-1">{children}</div>
+        <div className="px-5 pb-6 pt-1 pb-safe overflow-y-auto flex-1">
+          {children}
+        </div>
       </div>
     </div>
   );
